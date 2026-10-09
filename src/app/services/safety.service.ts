@@ -15,7 +15,7 @@ export interface AnonymousReport {
 export interface SupportResource {
   id: string;
   name: string;
-  category: 'Hotline' | 'Shelter' | 'Legal Aid' | 'Counseling' | 'Child Protection';
+  category: 'Hotline' | 'Shelter' | 'Legal Aid' | 'Counseling' | 'Child Protection' | 'Police' | 'Emergency' | 'Medical';
   phone: string;
   textLine?: string;
   address: string;
@@ -100,7 +100,46 @@ export class SafetyService {
       } catch (e) {
         console.error('Failed to load offline queue:', e);
       }
+
+      this.initInactivityWatcher();
     }
+  }
+
+  // Inactivity Auto-Clear Privacy Setting
+  autoClearInactivityMinutes = signal<number>(15); // 0 = Never, 5, 15, 30, 60 mins
+  privacyModalOpen = signal<boolean>(false);
+  private lastActivityTimestamp = signal<number>(Date.now());
+  private inactivityCheckInterval: ReturnType<typeof setInterval> | null = null;
+
+  initInactivityWatcher() {
+    if (typeof window === 'undefined') return;
+    const updateActivity = () => {
+      this.lastActivityTimestamp.set(Date.now());
+    };
+    ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(evt => {
+      window.addEventListener(evt, updateActivity, { passive: true });
+    });
+
+    if (this.inactivityCheckInterval) clearInterval(this.inactivityCheckInterval);
+    this.inactivityCheckInterval = setInterval(() => {
+      const mins = this.autoClearInactivityMinutes();
+      if (mins > 0 && !this.isLocked()) {
+        const inactiveMs = Date.now() - this.lastActivityTimestamp();
+        const limitMs = mins * 60 * 1000;
+        if (inactiveMs >= limitMs) {
+          this.reports.set([]);
+          this.offlineQueue.set([]);
+          try {
+            localStorage.removeItem('safehaven_offline_queue');
+            localStorage.removeItem('safehaven_last_emergency_broadcast');
+          } catch (e) {
+            console.error('Failed to clear storage:', e);
+          }
+          this.isLocked.set(true);
+          console.warn('Privacy Auto-Clear triggered due to inactivity.');
+        }
+      }
+    }, 10000);
   }
 
   // WebAuthn Biometric Prompt State
@@ -243,6 +282,54 @@ export class SafetyService {
 
   // Support Directory
   resources = signal<SupportResource[]>([
+    {
+      id: 'res-za-1',
+      name: 'SAPS (South African Police Service) Emergency',
+      category: 'Police',
+      phone: '10111',
+      textLine: 'Cellular Emergency: 112',
+      address: 'Nationwide (24/7)',
+      region: 'South Africa',
+      available247: true,
+      website: 'https://www.saps.gov.za',
+      description: 'Primary emergency police response number for crimes in progress, threats, and immediate danger across South Africa.'
+    },
+    {
+      id: 'res-za-2',
+      name: 'GBV Command Centre (Department of Social Development)',
+      category: 'Hotline',
+      phone: '0800 428 428',
+      textLine: 'SMS "help" to 13215',
+      address: 'Nationwide (24/7)',
+      region: 'South Africa',
+      available247: true,
+      website: 'https://www.dsd.gov.za',
+      description: 'Dedicated 24/7 national command centre for gender-based violence, counseling, and victim support.'
+    },
+    {
+      id: 'res-za-3',
+      name: 'South African National Emergency (Cellular / General)',
+      category: 'Emergency',
+      phone: '112',
+      textLine: 'Free emergency call from any mobile network',
+      address: 'Nationwide (24/7)',
+      region: 'South Africa',
+      available247: true,
+      website: 'https://www.gov.za',
+      description: 'Toll-free emergency number connecting to police, ambulance, and fire services from any cell phone even without airtime.'
+    },
+    {
+      id: 'res-za-4',
+      name: 'Netcare 911 / ER24 Medical Emergency',
+      category: 'Medical',
+      phone: '082 911',
+      textLine: 'Private Ambulance & Trauma Rescue',
+      address: 'Nationwide (24/7)',
+      region: 'South Africa',
+      available247: true,
+      website: 'https://www.netcare.co.za',
+      description: 'Immediate private medical rescue, paramedic dispatch, and trauma support.'
+    },
     {
       id: 'res-1',
       name: 'National Domestic Violence Hotline',
@@ -504,17 +591,23 @@ export class SafetyService {
     return false;
   }
 
+  volumeSensitivityClicks = signal<number>(3); // 2, 3, or 4 presses
+  volumeSensitivityWindowMs = signal<number>(2000); // 1500, 2000, 3000, 4000 ms
+
   handleVolumeDownPress() {
     const now = Date.now();
     const last = this.lastVolumePressTime();
-    if (now - last < 2500) {
+    const windowMs = this.volumeSensitivityWindowMs();
+    const requiredClicks = this.volumeSensitivityClicks();
+
+    if (now - last < windowMs) {
       this.volumeDownPressCount.update(c => c + 1);
     } else {
       this.volumeDownPressCount.set(1);
     }
     this.lastVolumePressTime.set(now);
 
-    if (this.volumeDownPressCount() >= 3) {
+    if (this.volumeDownPressCount() >= requiredClicks) {
       this.volumeDownPressCount.set(0);
       this.triggerPanicBroadcast();
     }

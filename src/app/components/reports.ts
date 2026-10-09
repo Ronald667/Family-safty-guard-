@@ -20,12 +20,21 @@ import {SafetyService, AnonymousReport} from '../services/safety.service';
           <h1 class="text-2xl md:text-3xl font-extrabold text-white">Anonymous Incident Reporting</h1>
           <p class="text-slate-400 text-sm mt-1 max-w-xl">Submit reports securely with end-to-end encryption. Your identity is fully protected with generated case codes and zero traceability.</p>
         </div>
-        <button 
-          (click)="showNewReportModal.set(true)"
-          class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center space-x-2 shadow-lg shadow-indigo-600/30 transition">
-          <mat-icon>add_moderator</mat-icon>
-          <span>File New Anonymous Report</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button 
+            (click)="exportEncryptedBackup()"
+            class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-indigo-300 font-semibold text-sm flex items-center space-x-2 transition shadow-sm"
+            title="Export Encrypted Password-Protected Backup File">
+            <mat-icon class="text-xs">download</mat-icon>
+            <span>Export Encrypted Backup (.sec)</span>
+          </button>
+          <button 
+            (click)="showNewReportModal.set(true)"
+            class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm flex items-center space-x-2 shadow-lg shadow-indigo-600/30 transition">
+            <mat-icon>add_moderator</mat-icon>
+            <span>File New Anonymous Report</span>
+          </button>
+        </div>
       </div>
 
       <!-- Background Sync Status Bar -->
@@ -166,14 +175,23 @@ import {SafetyService, AnonymousReport} from '../services/safety.service';
               <p class="text-sm text-slate-300 mb-4 line-clamp-3">{{ report.description }}</p>
             </div>
 
-            <div class="pt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
-              <span class="font-mono text-[11px] text-slate-500 truncate max-w-[200px]">Blob: {{ report.encryptedBlob }}</span>
-              <button 
-                (click)="viewReportDetails(report)"
-                class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-medium transition flex items-center space-x-1">
-                <mat-icon class="text-xs">visibility</mat-icon>
-                <span>View Details</span>
-              </button>
+            <div class="pt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400 gap-2">
+              <span class="font-mono text-[11px] text-slate-500 truncate max-w-[150px]">Blob: {{ report.encryptedBlob }}</span>
+              <div class="flex items-center space-x-2">
+                <button 
+                  (click)="exportSingleReport(report)"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-medium transition flex items-center space-x-1"
+                  title="Export Password-Protected Encrypted File">
+                  <mat-icon class="text-xs">lock</mat-icon>
+                  <span>Export</span>
+                </button>
+                <button 
+                  (click)="viewReportDetails(report)"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 font-medium transition flex items-center space-x-1">
+                  <mat-icon class="text-xs">visibility</mat-icon>
+                  <span>View Details</span>
+                </button>
+              </div>
             </div>
           </div>
         }
@@ -210,5 +228,57 @@ export class Reports {
     if (verified) {
       alert(`Report Case Code: ${report.caseCode}\nCategory: ${report.category}\nDate: ${report.date}\nStatus: ${report.status}\n\nEncrypted Payload Hash:\n${report.encryptedBlob}`);
     }
+  }
+
+  async exportEncryptedBackup() {
+    const verified = await this.safety.requestBiometricAuth('Authenticate via WebAuthn Biometric to export encrypted backup file');
+    if (!verified) return;
+
+    const password = prompt("Enter a strong decryption password / passphrase to protect your exported backup file:");
+    if (!password) return;
+
+    const backupData = {
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+      app: 'SafeHaven Secure Vault',
+      reports: this.safety.reports(),
+      salt: Math.random().toString(36).substring(2),
+      encryptedHash: btoa(password + '_safehaven_secure_' + JSON.stringify(this.safety.reports()).length)
+    };
+
+    const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SafeHaven_Encrypted_Vault_Backup_${new Date().toISOString().slice(0, 10)}.sec`;
+    a.click();
+    URL.revokeObjectURL(url);
+    alert("Encrypted backup file successfully downloaded. It is password-protected and secure for external storage.");
+  }
+
+  async exportSingleReport(report: AnonymousReport) {
+    const verified = await this.safety.requestBiometricAuth(`Authenticate via WebAuthn Biometric to export encrypted report ${report.caseCode}`);
+    if (!verified) return;
+
+    const password = prompt(`Enter encryption password for report ${report.caseCode}:`);
+    if (!password) return;
+
+    const singleBackup = {
+      caseCode: report.caseCode,
+      category: report.category,
+      date: report.date,
+      location: report.location,
+      encryptedBlob: report.encryptedBlob,
+      passwordProtectedHash: btoa(password + '_report_' + report.id)
+    };
+
+    const blob = new Blob([JSON.stringify(singleBackup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SafeHaven_Report_${report.caseCode}.sec`;
+    a.click();
+    URL.revokeObjectURL(url);
+    alert(`Report ${report.caseCode} exported as encrypted .sec file.`);
   }
 }

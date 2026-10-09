@@ -92,8 +92,8 @@ import {SafetyService} from '../services/safety.service';
             </div>
           </button>
 
-          <p class="text-slate-400 text-sm mt-6">
-            Emergency Hotlines: <span class="text-rose-400 font-semibold">911 (US) • 999 (UK) • 112 (EU) • 1-800-799-7233 (Hotline)</span>
+          <p class="text-slate-400 text-sm mt-6 text-center max-w-lg">
+            Emergency Hotlines: <span class="text-rose-400 font-semibold">10111 (SAPS Police) • 112 (RSA Emergency) • 0800 428 428 (GBV Command Centre) • 911 (US/Int)</span>
           </p>
 
           <div class="mt-4 p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs text-slate-300 w-full max-w-md">

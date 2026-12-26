@@ -61,7 +61,16 @@ Provide practical steps for safety planning, guidance on documenting incidents s
 
 /**
  * Serve static files from /browser
+ * Keep service worker and manifest uncached so PWA updates propagate immediately.
  */
+app.get(['/sw.js', '/manifest.webmanifest'], (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  if (req.path === '/manifest.webmanifest') {
+    res.type('application/manifest+json');
+  }
+  next();
+});
+
 app.use(
   express.static(browserDistFolder, {
     maxAge: '1y',

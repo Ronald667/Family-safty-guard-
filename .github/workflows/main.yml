@@ -1,24 +1,40 @@
-
-name: Family Guard CI
+name: SafeHaven CI & Package
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 jobs:
-  build:
+  build-and-package:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-      - name: Install
-        run: npm ci || npm install
-      - name: Build
-        run: npm run build --if-present
+          node-version: 22
 
-        
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Create release archive
+        run: tar -czf safehaven-release.tar.gz dist/app package.json Dockerfile .dockerignore
+
+      - name: Upload packaged artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safehaven-release
+          path: safehaven-release.tar.gz
+          retention-days: 30

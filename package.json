@@ -9,7 +9,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "serve:ssr:app": "node dist/app/server/server.mjs"
+    "serve:ssr:app": "node dist/app/server/server.mjs",
+    "package": "npm run build && tar -czf safehaven-release.tar.gz dist/app package.json Dockerfile .dockerignore"
   },
   "private": true,
   "dependencies": {

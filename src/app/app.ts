@@ -10,6 +10,7 @@ import {Resources} from './components/resources';
 import {ChildSafety} from './components/child-safety';
 import {AiAssistant} from './components/ai-assistant';
 import {BiometricModal} from './components/biometric-modal';
+import {PwaInstall} from './components/pwa-install';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,7 +25,8 @@ import {BiometricModal} from './components/biometric-modal';
     Resources,
     ChildSafety,
     AiAssistant,
-    BiometricModal
+    BiometricModal,
+    PwaInstall
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',

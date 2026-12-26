@@ -18,6 +18,8 @@
 
       <!-- Quick Actions Right -->
       <div class="flex items-center space-x-2 sm:space-x-3">
+        <app-pwa-install></app-pwa-install>
+
         <button 
           (click)="safety.toggleDisguise()"
           class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition shadow-sm"
@@ -43,6 +45,13 @@
         </button>
       </div>
     </header>
+
+    @if (!safety.isOnline()) {
+      <div class="bg-amber-950/90 border-b border-amber-500/40 px-4 lg:px-8 py-2 flex items-center justify-center space-x-2 text-xs font-semibold text-amber-200">
+        <mat-icon class="text-sm text-amber-400">cloud_off</mat-icon>
+        <span>Offline mode active — SOS alerts and reports are queued locally and will sync when reconnected.</span>
+      </div>
+    }
 
     <!-- Prominent Emergency Helpline Banner -->
     <div class="bg-gradient-to-r from-rose-950 via-rose-900 to-rose-950 border-b border-rose-500/30 px-4 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">

@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, HostListener} from '@angular/core';
+import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {MatIconModule} from '@angular/material/icon';
 import {SafetyService} from './services/safety.service';
@@ -26,7 +26,7 @@ import {PwaInstall} from './components/pwa-install';
     ChildSafety,
     AiAssistant,
     BiometricModal,
-    PwaInstall
+    PwaInstall,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -34,19 +34,15 @@ import {PwaInstall} from './components/pwa-install';
 export class App {
   safety = inject(SafetyService);
 
-  @HostListener('window:keydown', ['$event'])
-  handleKeyboardEvent(event: KeyboardEvent) {
-    // Listen for volume down or designated emergency shortcut keys (e.g. ArrowDown, VolumeDown, or 'v')
-    if (event.key === 'AudioVolumeDown' || event.key === 'ArrowDown' || event.key === 'v' || event.key === 'V') {
-      this.safety.handleVolumeDownPress();
-    }
-  }
-
   setTab(tab: 'sos' | 'reports' | 'resources' | 'family' | 'ai') {
     this.safety.activeTab.set(tab);
   }
 
   lockApp() {
     this.safety.isLocked.set(true);
+  }
+
+  quickExit() {
+    this.safety.quickExit();
   }
 }

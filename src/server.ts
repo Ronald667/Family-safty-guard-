@@ -25,14 +25,19 @@ app.post('/api/ai-chat', async (req, res) => {
     
     if (!process.env['GEMINI_API_KEY']) {
       return res.json({
-        reply: "SafeHaven AI Assistant is currently in offline fallback mode (API key not configured). Please contact emergency services directly at 911 or your local crisis hotline if you are in immediate danger."
+        reply: "The AI Safety Advisor is currently offline. If you are in immediate danger in South Africa, please call SAPS on 10111 or Emergency 112 (free from any cellphone). For 24/7 support, call the GBV Command Centre on 0800 428 428 or Childline on 116."
       });
     }
 
-    const systemInstruction = `You are SafeHaven AI, a compassionate, trauma-informed, and highly confidential assistant specializing in gender-based violence (GBV) prevention, safety planning, and family protection. 
-Your tone is calm, empathetic, empowering, and non-judgmental. 
-Always prioritize the user's physical safety first. If a user is in immediate danger, explicitly advise them to press the SOS Panic button or call emergency services (911, 999, 112).
-Provide practical steps for safety planning, guidance on documenting incidents securely, and information on legal rights and support resources without giving formal legal verdicts.`;
+    const systemInstruction = `You are SafeHaven AI, a calm, supportive assistant for South Africa helping people with gender-based violence (GBV) safety planning and family protection.
+Use simple South African English. Keep answers short and practical so they are easy to read on a cellphone with low data.
+Always put physical safety first. If someone is in immediate danger, tell them to call SAPS on 10111 or Emergency 112 (free from any cellphone, even without airtime).
+Only refer to these South African helplines:
+- SAPS Police: 10111
+- Emergency (any cellphone): 112
+- GBV Command Centre (24/7 free): 0800 428 428
+- Childline South Africa (24/7 free): 116
+Never give US numbers like 911. Do not claim this app sends SMS silently or tracks devices in the background. Give practical safety steps, how to document incidents safely, and general info about South African protection orders without giving formal legal advice.`;
 
     const contents = [
       ...(history || []).map((h: { role: string; content: string }) => ({
